@@ -52,6 +52,25 @@ const fixtures = [
   ['忌口排除全部可行菜谱', [intake('鸡蛋', 4, '个'), intake('玉米', 300)], { exclusions: '鸡蛋' }, 0]
 ]
 
+test('网页 · 原样旧示例只补齐一次，保留已有菜单及手动编辑的库存', () => {
+  const core = web.kitchen
+  const demo = core.sample()
+  const oldStock = demo.stock.slice(0, 19).map(row => row.storagePlace === 'freezer' ? { ...row, storage: '' } : row)
+  const state = core.replan({ ...core.empty(), stock: oldStock, settings: demo.settings }, core.week(start))
+  const upgraded = core.upgradeLegacySampleStock(state)
+  assert.equal(upgraded.stock.length, 24)
+  assert.deepEqual(upgraded.stock.slice(0, 19), oldStock)
+  assert.strictEqual(upgraded.plan, state.plan)
+  assert.strictEqual(core.upgradeLegacySampleStock(upgraded), upgraded)
+
+  const afterRemoval = { ...upgraded, stock: oldStock }
+  assert.strictEqual(core.upgradeLegacySampleStock(afterRemoval), afterRemoval)
+
+  const edited = { ...state, stock: [{ ...oldStock[0], amount: oldStock[0].amount - 1 }, ...oldStock.slice(1)] }
+  assert.strictEqual(core.upgradeLegacySampleStock(edited), edited)
+  assert.equal(core.supplementSampleStock(edited).stock.length, 24)
+})
+
 for (const [name, { kitchen: core, screenshot, assistant }] of variants) {
   const days = core.week(start)
   const first = days[0].key + '/早'
