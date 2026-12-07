@@ -1,4 +1,4 @@
-const { pantry, recipes, tools } = require('./recipes')
+const { pantry, supplementalPantry, recipes, tools } = require('./recipes')
 const { storageOptions, storagePlaces, storagePlace, storageAdvice } = require('./storage')
 
 const periods = [{ id: '早', title: '早餐' }, { id: '午', title: '午餐' }, { id: '晚', title: '晚餐' }]
@@ -85,11 +85,23 @@ function empty() {
     plan: {}, diningOut: {}, favorites: [], condiments: [] }
 }
 
+function sampleStock(presets) {
+  const room = ['大米', '小米', '燕麦', '土豆', '面条', '红薯']
+  return presets.map(([name, unit, amount, place]) => item({
+    name, unit, amount, priority: name === '豆腐',
+    storagePlace: place || (room.includes(name) ? 'pantry' : name === '鸡胸肉' ? 'freezer' : 'fridge'),
+    storage: place === 'freezer' ? 'other' : place === 'fridge' ? 'chilled' : ''
+  }))
+}
+
+function missingSampleIngredients(stock) {
+  const names = new Set(stock.map(row => row.name))
+  return sampleStock(supplementalPantry.filter(([name]) => !names.has(name)))
+}
+
 function sample() {
   const state = empty()
-  const room = ['大米', '小米', '燕麦', '土豆', '面条', '红薯']
-  state.stock = pantry.map(([name, unit, amount]) => item({ name, unit, amount, priority: name === '豆腐',
-    storagePlace: room.includes(name) ? 'pantry' : name === '鸡胸肉' ? 'freezer' : 'fridge' }))
+  state.stock = sampleStock(pantry)
   state.stock = addStock(state.stock, [
     { name: '苹果', amount: 3, unit: '个', boughtOn: offsetDate(-1), storage: 'chilled' }, { name: '饼干', amount: 2, unit: '袋', storagePlace: 'pantry' }
   ])
@@ -277,18 +289,25 @@ function replan(state, days, random) {
   const plan = { ...state.plan }
   let available = state.stock.slice()
   const priorityThrough = offsetDate(2, days[0].key)
-  const counts = {}
+  const counts = new Map()
+  let previous = ''
   for (const slot of orderedSlots(days)) {
-    if (plan[slot.id]?.done || state.diningOut?.[slot.id]) continue
-    const candidates = options(state.settings, slot.period)
-      .filter(recipe => !shortages(available, recipe.uses).length).map(recipe => {
+    if (state.diningOut?.[slot.id]) continue
+    const current = plan[slot.id]
+    if (current?.done) {
+      counts.set(current.recipeId, (counts.get(current.recipeId) || 0) + 1)
+      previous = current.recipeId
+      continue
+    }
+    const candidates = options(state.settings, slot.period).filter(recipe => !shortages(available, recipe.uses).length).map(recipe => {
       const priorities = recipe.uses.filter(row => available.some(entry =>
         matchesStock(entry, row) && priorityStock(entry, priorityThrough))).length
       const likes = Number(state.settings.flavors.includes(recipe.flavor))
-      const variety = random ? random() * 5 - (plan[slot.id]?.recipeId === recipe.id ? 7 : 0) : 0
-      return { recipe, score: priorities * 12 + likes * 2 - (counts[recipe.id] || 0) * 3 + variety }
+      const variety = random ? random() * 5 - (current?.recipeId === recipe.id ? 7 : 0) : 0
+      const score = priorities * 12 + likes * 2 + variety - Number(previous === recipe.id) * 3
+      return { recipe, score, priority: Number(priorities > 0), timesPlanned: counts.get(recipe.id) || 0 }
     })
-    candidates.sort((a, b) => b.score - a.score)
+    candidates.sort((a, b) => b.priority - a.priority || a.timesPlanned - b.timesPlanned || b.score - a.score)
     const best = candidates[0]
     if (!best) {
       delete plan[slot.id]
@@ -296,7 +315,8 @@ function replan(state, days, random) {
     }
     plan[slot.id] = { recipeId: best.recipe.id, title: best.recipe.title, uses: best.recipe.uses,
       people: state.settings.people, equipment: best.recipe.selectedTools, done: false }
-    counts[best.recipe.id] = (counts[best.recipe.id] || 0) + 1
+    counts.set(best.recipe.id, (counts.get(best.recipe.id) || 0) + 1)
+    previous = best.recipe.id
     available = subtract(available, best.recipe.uses)
   }
   return { ...state, plan }
@@ -373,6 +393,6 @@ function eat(state, id, amounts) {
 }
 
 module.exports = { units, flavors, tools, periods, recipes, categories, categoryFor, stockCategory, stockGroups,
-  empty, sample, item, addStock, week, options, settingsFrom, replan, shufflePlan, allocation, mealIssue, priorityStock, useByDate,
+  empty, sample, missingSampleIngredients, item, addStock, week, options, settingsFrom, replan, shufflePlan, allocation, mealIssue, priorityStock, useByDate,
   replaceMeal, mealChoices, eat, shortages, subtract, offsetDate, storageOptions, storagePlaces, storagePlace, suggestEatBy,
   diningModes, diningPresets, saveDiningOut, removeDiningOut, diningOutEntries }

@@ -73,10 +73,13 @@ Page({
     const diningCount = days.reduce((total, day) => total + day.dining, 0)
     const priorityThrough = kitchen.offsetDate(2, days[0].key)
     const groups = kitchen.stockGroups(this.state.stock, this.data.fridgeView === 'shelves').map(group => ({
-      ...group, rows: group.rows.map(row => ({ ...row, useFirst: kitchen.priorityStock(row, priorityThrough) }))
+      ...group, rows: group.rows.map(row => ({
+        ...row, picture: food.ingredientPhoto(row.name), useFirst: kitchen.priorityStock(row, priorityThrough)
+      }))
     }))
     this.setData({
       days, activeDay, meals, stock: this.state.stock, groups, hasPlan, ready, done, today, diningCount,
+      sampleCount: this.state.stock.length ? kitchen.missingSampleIngredients(this.state.stock).length : 0,
       remaining: days.length * kitchen.periods.length - ready - done - diningCount,
       plannedDining: diningEntries.filter(row => row.status === 'planned').reverse(),
       completedDining: diningEntries.filter(row => row.status === 'done'),
@@ -248,6 +251,17 @@ Page({
     })
   },
 
+  loadMoreSample() {
+    if (this.data.loading || this.data.recording || this.data.drafts.length) return
+    this.run(() => {
+      const rows = kitchen.missingSampleIngredients(this.state.stock)
+      if (!rows.length) return
+      this.save({ ...this.state, stock: kitchen.addStock(this.state.stock, rows) })
+      this.setData({ panel: '' })
+      hint('已补充 ' + rows.length + ' 种示例食材')
+    })
+  },
+
   addDraft() {
     this.setData({ drafts: [...this.data.drafts, withDateAdvice({ name: '', amount: '', unit: '克', category: '', priority: false })] })
   },
@@ -257,7 +271,7 @@ Page({
     const row = this.state.stock[index]
     if (!row) return
     this.setData({ panel: 'food', foodIndex: index, foodDetail: { ...withDateAdvice(row),
-      category: kitchen.stockCategory(row), ...food.foodInfo(row, kitchen.recipes) } })
+      category: kitchen.stockCategory(row), picture: food.ingredientPhoto(row.name), ...food.foodInfo(row, kitchen.recipes) } })
   },
 
   openCondiments() {

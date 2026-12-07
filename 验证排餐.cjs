@@ -73,6 +73,39 @@ for (const [name, { kitchen: core, screenshot, assistant }] of variants) {
     verifyPlan(state, next, days)
   })
 
+  test(`${name} · 有两道菜可消耗优先食材时，同一天优先安排不同菜`, () => {
+    const state = stateFor(core, [
+      intake('青菜', 300, '克', { priority: true }), intake('豆腐', 360, '克', { priority: true }),
+      intake('面条', 650), intake('番茄', 3, '个', { priority: true }), intake('鸡蛋', 3, '个')
+    ])
+    const today = days.slice(0, 1)
+    const next = core.replan(state, today)
+    assert.equal(next.plan[days[0].key + '/午'].recipeId, 'tofu-noodle')
+    assert.equal(next.plan[days[0].key + '/晚'].recipeId, 'tomato-noodle')
+    verifyPlan(state, next, today)
+  })
+
+  test(`${name} · 五种新增示例食材有对应菜谱，并按名称补齐旧库存`, () => {
+    const names = ['南瓜', '香菇', '黄瓜', '卷心菜', '三文鱼']
+    const recipes = ['pumpkin-oats', 'mushroom-tofu', 'cucumber-egg', 'cabbage-rice', 'salmon-rice']
+    const sample = core.sample()
+    const next = core.replan(sample, days)
+    const planned = new Set(Object.values(next.plan).map(meal => meal.recipeId))
+    for (const [index, name] of names.entries()) {
+      const id = recipes[index]
+      assert(sample.stock.some(row => row.name === name))
+      assert(core.recipes.find(recipe => recipe.id === id).uses.some(row => row.name === name))
+      assert(planned.has(id), '示例菜单应能安排 ' + id)
+    }
+    verifyPlan(sample, next, days)
+    const stock = core.addStock([], [intake('黄瓜', 1, '根'), intake('豆腐', 110)])
+    const missing = core.missingSampleIngredients(stock)
+    assert.deepEqual(Array.from(missing, row => row.name), names.filter(name => name !== '黄瓜'))
+    const supplemented = core.addStock(stock, missing)
+    assert.equal(JSON.stringify(supplemented.slice(0, stock.length)), JSON.stringify(stock))
+    assert.equal(core.missingSampleIngredients(supplemented).length, 0)
+  })
+
   test(`${name} · 换菜前显示后续餐次和实际缺量`, () => {
     let state = stateFor(core, [intake('小米', 50), intake('燕麦', 45)])
     const recipe = (id, selectedTools) => ({ ...core.recipes.find(item => item.id === id), selectedTools })

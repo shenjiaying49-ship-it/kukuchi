@@ -92,7 +92,11 @@
         <view wx:else class="{{fridgeView === 'shelves' ? 'shelf-items' : ''}}">
           <view wx:for="{{group.rows}}" wx:key="index" class="{{fridgeView === 'shelves' ? 'shelf-food' : 'card stock-row'}}"
             bindtap="viewStock" data-index="{{item.index}}">
-            <view><text class="food-icon">{{item.icon}}</text> {{item.name}}</view>
+            <view class="stock-name">
+              <image wx:if="{{item.picture}}" class="stock-picture" src="{{item.picture}}" mode="aspectFit" />
+              <text wx:else class="food-icon">{{item.icon}}</text>
+              <text>{{item.name}}</text>
+            </view>
             <text class="quantity">{{item.amount}} {{item.unit}}</text>
             <text wx:if="{{item.useFirst}}" class="priority-stock">优先用</text>
           </view>
@@ -262,6 +266,7 @@
       <button class="ghost compact" bindtap="photo" disabled="{{loading || recording}}">拍照／上传截图</button>
       <button class="ghost compact" bindtap="voice" disabled="{{loading}}">{{recording ? '结束录音' : '语音输入'}}</button>
       <button class="ghost compact" bindtap="addDraft" disabled="{{loading || recording}}">{{drafts.length ? '再加一项' : '手动填写'}}</button>
+      <button wx:if="{{sampleCount && !drafts.length}}" class="ghost compact" bindtap="loadMoreSample" disabled="{{loading || recording}}">补充 {{sampleCount}} 种示例食材</button>
     </view>
     <view wx:if="{{loading}}" class="muted">正在识别食材，请稍等。</view>
     <view wx:elif="{{recording}}" class="muted">正在录音。比如「两个番茄、半盒豆腐」。</view>
@@ -273,6 +278,7 @@
 
 
   <block wx:elif="{{panel === 'food'}}">
+    <image wx:if="{{foodDetail.picture}}" class="stock-detail-picture" src="{{foodDetail.picture}}" mode="aspectFit" />
     <view class="line"><text class="tag">{{foodDetail.category}}</text><text>还剩 {{foodDetail.amount}} {{foodDetail.unit}}</text></view>
     <view class="line step"><text>存放位置</text><text>{{foodDetail.placeLabel}}</text></view>
     <view class="line step"><text>购买日期</text><text>{{foodDetail.boughtOn || '未记录'}}</text></view>

@@ -68,7 +68,11 @@ button::after{border:0}
 .shelf-label{display:flex;justify-content:space-between;font-weight:600;margin:8rpx 0}
 .shelf-items{display:flex;flex-wrap:wrap;gap:10rpx}
 .shelf-food{background:#fffefa;border-radius:14rpx;padding:7rpx 12rpx;text-align:center;min-width:104rpx;font-size:22rpx}
-.shelf-food .food-icon{display:block;font-size:51rpx;line-height:1.2}
+.stock-name{display:flex;align-items:center;gap:7rpx}
+.shelf-food .stock-name{flex-direction:column;gap:3rpx}
+.shelf-food .food-icon{display:block;font-size:51rpx;line-height:72rpx}
+.stock-picture{display:block;width:72rpx;height:72rpx;border-radius:10rpx;flex:none}
+.stock-detail-picture{display:block;width:144rpx;height:144rpx;border-radius:16rpx;margin:0 auto 14rpx}
 
 /* Warm paper and an illustrated plate anchor each menu card. */
 .meal-overview{display:flex;gap:22rpx;align-items:center}

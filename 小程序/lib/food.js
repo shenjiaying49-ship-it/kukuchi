@@ -1,5 +1,16 @@
 const condiments = ['盐', '生抽', '老抽', '蚝油', '醋', '白糖', '食用油', '香油', '胡椒粉', '辣椒粉', '料酒', '番茄酱']
 
+const ingredientArt = new Map([
+  ['南瓜', 'pumpkin'], ['香菇', 'shiitake'], ['鲜香菇', 'shiitake'], ['黄瓜', 'cucumber'],
+  ['卷心菜', 'cabbage'], ['包菜', 'cabbage'], ['三文鱼', 'salmon'], ['鲑鱼', 'salmon'],
+  ['三文鱼片', 'salmon'], ['三文鱼柳', 'salmon'], ['牛肉', 'beef'], ['大米', 'rice'], ['燕麦', 'oats']
+])
+
+function ingredientPhoto(name) {
+  const id = ingredientArt.get(name.replace(/^(?:冷冻|速冻|新鲜)/, ''))
+  return id ? '/assets/stock/' + id + '.jpg' : ''
+}
+
 const uses = {
   大米: '常用来煮饭、煮粥或做焖饭。菜谱里的克数指下锅前的生米。',
   小米: '颗粒较小，常用来煮小米粥，也可以搭配红薯。',
@@ -15,6 +26,11 @@ const uses = {
   玉米: '可直接煮，也可以用玉米粒做粥。',
   西兰花: '通常掰成小朵，用来焯水、蒸或搭配主菜。',
   红薯: '适合蒸、煮或切块煮粥。',
+  南瓜: '切块后适合煮粥，也可以蒸熟压成南瓜泥。',
+  香菇: '鲜香菇洗净后可以切片烧豆腐、炒菜或煮汤。',
+  黄瓜: '洗净切片后，可以快炒或拌着吃。',
+  卷心菜: '也叫包菜。切丝适合清炒，也能和大米一起焖煮。',
+  三文鱼: '适合煎或蒸。冷冻鱼可提前放入冷藏解冻，再加热至熟透。',
   饼干: '通常作为即食零食。口味和配料可以看包装。'
 }
 
@@ -23,7 +39,8 @@ const recipeCondiments = {
   rice: ['生抽', '食用油'], 'tofu-rice': ['盐', '生抽'],
   chicken: ['生抽', '料酒'], broccoli: ['盐', '胡椒粉'],
   'fried-egg': ['食用油', '盐'], 'air-potato': ['食用油', '胡椒粉'],
-  'steam-tofu': ['生抽', '香油'], baked: ['食用油', '胡椒粉']
+  'steam-tofu': ['生抽', '香油'], baked: ['食用油', '胡椒粉'],
+  'mushroom-tofu': ['生抽'], 'cucumber-egg': ['食用油', '盐'], 'salmon-rice': ['食用油', '盐']
 }
 
 function foodInfo(row, recipes) {
@@ -43,4 +60,4 @@ function seasoningInfo(recipeId, owned, exclusions = '') {
     .map(name => ({ name, owned: owned.includes(name) }))
 }
 
-module.exports = { condiments, foodInfo, cleanCondiments, seasoningInfo }
+module.exports = { condiments, ingredientPhoto, foodInfo, cleanCondiments, seasoningInfo }
