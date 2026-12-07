@@ -2,11 +2,11 @@
 
 库库吃是一个以家中食材库存为依据的膳食规划原型。小库 Agent 接收文字、订单截图或语音转写，整理可核对的食材。用户确认实际余量后，系统按库存、人数、忌口、厨具和外食安排生成一周食谱。
 
-[打开公开网页版](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.2.1) · [项目 ZIP](https://github.com/shenjiaying49-ship-it/kukuchi/releases/latest) · [Agent 实现与验证](docs/agent.md)
+[打开带配图的示例冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.2.2#demo-kitchen) · [打开我的冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.2.2) · [项目 ZIP](https://github.com/shenjiaying49-ship-it/kukuchi/releases/latest) · [Agent 实现与验证](docs/agent.md)
 
 ## 在线演示
 
-1. 打开「库存」，点「试用示例食材」载入 24 项库存。原样保留的旧版示例打开后会自动补齐。也可通过「添加食材」手动录入或补充示例。
+1. 打开「示例冰箱」，即可查看 24 项已配图的食材和预排好的一周食谱。在「我的冰箱」也可以手动录入或补充示例。
 2. 进入「小库 AI」，输入「加两个番茄」，核对余量后点「确认入库」。
 3. 输入「帮我生成一周食谱」。第一次使用时选择已有厨具，例如煮锅和炒锅。
 4. 查看已安排的餐次和备选菜谱。在「外食」记录堂食或外卖后，同一餐次会从在家排餐中移出。
