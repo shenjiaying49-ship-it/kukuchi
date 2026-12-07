@@ -1,0 +1,41 @@
+page{background:#f5f4eb;color:#24372a;font-size:28rpx}
+.community{max-width:980rpx;margin:auto;padding:26rpx}
+.heading{font-size:48rpx;font-weight:700;margin:12rpx 0}
+.actions,.row{display:flex;align-items:center;gap:12rpx;flex-wrap:wrap}
+.actions{margin:20rpx 0}.row{justify-content:space-between}
+button{font-size:25rpx;line-height:1.4;border-radius:18rpx;padding:14rpx 22rpx;margin:0}
+button::after{border:0}
+.primary{background:#285b40;color:#fff}.secondary{background:#e8eee4;color:#254632}
+.cover{width:100%;height:390rpx;display:block;background:#e0e9db;border-radius:18rpx;margin:12rpx 0}
+.title{font-size:34rpx;font-weight:650;overflow-wrap:anywhere}
+.muted{font-size:24rpx;color:#5a6b60}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;margin:12rpx 0}
+.badge,.date{background:#e8eee4;padding:6rpx 13rpx;border-radius:14rpx}
+.notice{padding:20rpx;background:#f0ead9;border-radius:18rpx;margin-bottom:16rpx}
+.label{font-weight:600;margin:22rpx 0 8rpx}
+.field{box-sizing:border-box;width:100%;background:#fffdf8;border:1rpx solid #d9e3d6;border-radius:16rpx;padding:16rpx;min-height:74rpx}
+.publish{margin-top:18rpx;width:100%}
+.recap-top{margin:14rpx 0}
+.recap-row{background:#fffdf8;padding:14rpx;display:flex;gap:16rpx;margin-bottom:10rpx;border-radius:18rpx;align-items:flex-start}
+.thumb{width:135rpx;height:108rpx;flex:none;border-radius:12rpx}
+.export-canvas{position:fixed;left:-9999px;top:0;width:360px;height:360px;pointer-events:none}
+
+page{background:#fffefa}
+.feed-heading,.feed-tools,.feed-actions,.thread-meta{display:flex;align-items:center;gap:12rpx}
+.feed-heading,.feed-tools{justify-content:space-between}
+.feed-heading .heading{margin:0}
+.feed-kicker{font-size:22rpx;color:#657468}
+.feed-tools{border-bottom:1rpx solid #e1e6de;margin:24rpx 0 0;padding-bottom:12rpx;flex-wrap:wrap}
+.feed-tab{font-size:28rpx;font-weight:700}
+.plain{background:transparent;color:#536a5a}
+.thread-post{display:flex;gap:16rpx;padding:24rpx 0;border-bottom:1rpx solid #e1e6de}
+.thread-avatar{width:62rpx;height:62rpx;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:#e8eee4;color:#285b40;font-weight:700}
+.thread-body{min-width:0;flex:1}
+.thread-meta{flex-wrap:wrap}
+.thread-author{font-weight:700}
+.thread-title{font-size:33rpx;font-weight:650;margin:5rpx 0;overflow-wrap:anywhere}
+.thread-photo{display:block;width:100%;height:350rpx;border-radius:20rpx;margin:12rpx 0;background:#e8eee4}
+.thread-reply{margin:0;padding:10rpx 0}
+.thread-origin{padding-top:4rpx}
+.thread-comment{padding:16rpx 0}
+.thread-comment .note{margin:6rpx 0 0}

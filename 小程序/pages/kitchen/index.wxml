@@ -1,0 +1,406 @@
+<template name="stock-drafts">
+    <view wx:for="{{drafts}}" wx:key="index" class="draft">
+      <view wx:if="{{item.recognizedAmount}}" class="muted small">截图识别量 {{item.recognizedAmount}}</view>
+      <view class="inputs">
+        <input class="field name" placeholder="食材名" maxlength="32" value="{{item.name}}" bindinput="editDraft" data-index="{{index}}" data-field="name" />
+        <input class="field amount" placeholder="剩余量" type="digit" value="{{item.amount}}" bindinput="editDraft" data-index="{{index}}" data-field="amount" />
+        <picker range="{{units}}" bindchange="editDraft" data-index="{{index}}" data-field="unit"><view class="field picker">{{item.unit || '选单位'}} ▾</view></picker>
+      </view>
+      <block wx:if="{{assistantAction !== 'consume'}}">
+        <view class="actions">
+          <picker mode="date" value="{{item.boughtOn}}" bindchange="editDraft" data-index="{{index}}" data-field="boughtOn">
+            <view class="field picker">购买日期 · {{item.boughtOn || '选择'}}</view>
+          </picker>
+          <picker mode="date" value="{{item.eatBy}}" start="{{item.boughtOn}}" bindchange="editDraft" data-index="{{index}}" data-field="eatBy">
+            <view class="field picker">计划吃完 · {{item.eatBy || '选择'}}</view>
+          </picker>
+        </view>
+        <view class="actions">
+          <picker range="{{placeLabels}}" value="{{item.placeIndex}}" bindchange="editDraft" data-index="{{index}}" data-field="storagePlace">
+            <view class="field picker">存放位置 · {{item.placeLabel}} ▾</view>
+          </picker>
+          <picker range="{{storageLabels}}" bindchange="editDraft" data-index="{{index}}" data-field="storage">
+            <view class="field picker">{{item.storageLabel}} ▾</view>
+          </picker>
+          <picker mode="date" value="{{item.labelBy}}" bindchange="editDraft" data-index="{{index}}" data-field="labelBy">
+            <view class="field picker">包装到期 · {{item.labelBy || '选填'}}</view>
+          </picker>
+        </view>
+        <view wx:if="{{item.advice.date}}" class="card">
+          <view>小库建议 · {{item.advice.date}} 前用完</view>
+          <view class="muted small">{{item.advice.basis}}</view>
+          <button class="ghost compact" bindtap="applySuggestedDate" data-index="{{index}}">采用此日期</button>
+        </view>
+        <view wx:else class="muted small">{{item.advice.hint}}</view>
+        <view class="actions">
+          <button wx:if="{{item.eatBy}}" class="ghost compact" bindtap="clearDraftDate" data-index="{{index}}" data-field="eatBy">清除吃完日期</button>
+          <button wx:if="{{item.boughtOn}}" class="ghost compact" bindtap="clearDraftDate" data-index="{{index}}" data-field="boughtOn">清除购买日</button>
+          <button wx:if="{{item.labelBy}}" class="ghost compact" bindtap="clearDraftDate" data-index="{{index}}" data-field="labelBy">清除包装日期</button>
+        </view>
+      </block>
+      <view class="line">
+        <picker range="{{categories}}" bindchange="editDraft" data-index="{{index}}" data-field="category"><view class="field picker">{{item.category || '自动分类'}} ▾</view></picker>
+        <label wx:if="{{assistantAction !== 'consume'}}" class="priority-switch"><text>优先用</text><switch checked="{{item.priority}}" color="#2d694b" bindchange="editDraft" data-index="{{index}}" data-field="priority" /></label>
+        <button wx:if="{{editing === -1}}" class="ghost compact" bindtap="removeDraft" data-index="{{index}}">移除</button>
+      </view>
+    </view>
+</template>
+
+<template name="dining-list">
+  <view wx:for="{{entries}}" wx:key="id" class="card dining-row">
+    <view class="dining-entry-main">
+      <image wx:if="{{item.presetId}}" class="dining-thumbnail" src="/assets/dining/{{item.presetId}}.jpg" mode="aspectFill" />
+      <view class="dining-entry-copy">
+        <view class="dining-meta"><text>{{item.date}} {{item.periodTitle}}</text><text class="tag dining-tag">{{item.modeTitle}}</text></view>
+        <view wx:if="{{item.caption}}" class="dining-caption">{{item.caption}}</view>
+      </view>
+    </view>
+    <view class="actions">
+      <button wx:if="{{item.canComplete}}" class="primary compact" bindtap="completeDining" data-id="{{item.id}}">标为已外食</button>
+      <button class="ghost compact" bindtap="openDining" data-id="{{item.id}}">编辑外食</button>
+    </view>
+  </view>
+</template>
+
+<view wx:if="{{tab !== 'assistant'}}" class="screen">
+  <view wx:if="{{tab === 'fridge'}}">
+    <view class="hero">
+      <image class="hero-brand" src="/assets/brand.png" mode="aspectFit" aria-label="库库吃" />
+      <view class="hero-title">我的冰箱</view>
+      <view class="actions">
+        <button class="light compact" bindtap="openAssistant">✦ 问问小库</button>
+        <button class="light compact" bindtap="openIntake">＋ 添加食材</button>
+      </view>
+    </view>
+    <view class="line section-title">
+      <text>{{stock.length}} 项库存</text>
+      <view class="actions">
+        <button class="{{fridgeView === 'shelves' ? 'primary' : 'ghost'}} compact" bindtap="setFridgeView" data-view="shelves">冰箱</button>
+        <button class="{{fridgeView === 'list' ? 'primary' : 'ghost'}} compact" bindtap="setFridgeView" data-view="list">分类清单</button>
+      </view>
+    </view>
+    <view wx:if="{{!stock.length}}" class="card empty">
+      <view class="empty-title">冰箱还是空的</view>
+      <view class="muted">给小库发照片、语音或文字，把食材放进来。</view>
+      <button wx:if="{{!hasPlan}}" class="ghost" bindtap="loadSample">试用示例食材</button>
+    </view>
+    <view wx:if="{{stock.length}}" class="{{fridgeView === 'shelves' ? 'fridge-shell' : ''}}">
+      <view wx:if="{{fridgeView === 'shelves'}}" class="fridge-light">按存放位置</view>
+      <view wx:for="{{groups}}" wx:for-item="group" wx:key="title" class="{{fridgeView === 'shelves' ? (group.unplaced ? 'fridge-unplaced' : 'fridge-shelf') : ''}}">
+        <view class="shelf-label">{{group.title}} <text class="muted small">{{group.rows.length}} 样</text></view>
+        <view wx:if="{{!group.rows.length}}" class="muted small">暂无食材</view>
+        <view wx:else class="{{fridgeView === 'shelves' ? 'shelf-items' : ''}}">
+          <view wx:for="{{group.rows}}" wx:key="index" class="{{fridgeView === 'shelves' ? 'shelf-food' : 'card stock-row'}}"
+            bindtap="viewStock" data-index="{{item.index}}">
+            <view><text class="food-icon">{{item.icon}}</text> {{item.name}}</view>
+            <text class="quantity">{{item.amount}} {{item.unit}}</text>
+            <text wx:if="{{item.useFirst}}" class="priority-stock">优先用</text>
+          </view>
+        </view>
+      </view>
+    </view>
+    <button wx:if="{{stock.length}}" class="primary" bindtap="goMenu">去排一周食谱</button>
+  </view>
+
+  <view wx:elif="{{tab === 'menu'}}">
+    <view class="header">
+      <view class="page-title">一周食谱</view>
+      <button class="ghost compact" bindtap="openFavorites">☆ 我的收藏</button>
+    </view>
+    <view class="actions">
+      <button class="ghost compact" bindtap="openSettings">{{people}} 人吃 · 改设置</button>
+      <button class="ghost compact" bindtap="openMenuTools">{{equipmentSummary ? '厨具 · ' + equipmentSummary : '选择厨具'}}</button>
+      <button class="ghost compact" bindtap="openCondiments">我的调料 · {{condimentCount}} 种</button>
+      <button class="primary compact" bindtap="generate">{{hasPlan ? '重新排餐' : '生成 7 天菜单'}}</button>
+      <button wx:if="{{hasPlan}}" class="ghost compact" bindtap="shuffle">换一套菜单</button>
+    </view>
+    <view class="card meal-summary">{{ready}} 餐能做<text wx:if="{{done}}"> · {{done}} 餐在家吃过</text><text wx:if="{{diningCount}}"> · {{diningCount}} 餐外食</text> · {{remaining}} 餐待安排</view>
+    <view class="calendar">
+      <view wx:for="{{days}}" wx:key="key" class="day {{activeDay === item.key ? 'selected' : ''}}"
+        bindtap="selectDay" data-day="{{item.key}}">
+        <view>{{item.label}}</view><view class="date">{{item.short}} · {{item.arranged}}/3</view>
+      </view>
+    </view>
+    <view wx:if="{{!hasPlan && !diningCount}}" class="card empty">
+      <view class="empty-title">这一周吃什么？</view>
+      <view class="muted">用家里的食材，安排七天的早餐、午餐和晚餐。</view>
+    </view>
+    <view wx:for="{{meals}}" wx:key="id" class="card meal">
+      <view wx:if="{{item.dining}}">
+        <view class="dining-entry-main">
+          <image wx:if="{{item.dining.presetId}}" class="dining-thumbnail" src="/assets/dining/{{item.dining.presetId}}.jpg" mode="aspectFill" />
+          <view class="dining-entry-copy">
+            <view class="dining-meta"><text>{{item.period}}</text><text class="tag dining-tag">{{item.dining.status === 'done' ? '已外食' : '计划外食'}} · {{item.dining.modeTitle}}</text></view>
+            <view wx:if="{{item.dining.caption}}" class="dining-caption">{{item.dining.caption}}</view>
+          </view>
+        </view>
+        <view class="actions">
+          <button wx:if="{{item.dining.canComplete}}" class="primary compact" bindtap="completeDining" data-id="{{item.id}}">标为已外食</button>
+          <button class="ghost compact" bindtap="openDining" data-id="{{item.id}}">编辑外食</button>
+        </view>
+      </view>
+      <view wx:elif="{{item.recipeId}}">
+        <view class="meal-overview" bindtap="openMeal" data-id="{{item.id}}">
+          <view class="meal-art">
+            <text class="meal-period">{{item.period}}</text>
+            <image class="meal-illustration" src="/assets/menu/{{item.recipeId}}.jpg" mode="aspectFit" />
+          </view>
+          <view class="meal-copy">
+            <view class="meal-title">{{item.title}}</view>
+            <view class="muted small">{{item.people}} 人份 · {{item.equipment}}</view>
+            <text wx:if="{{item.done}}" class="tag">已吃过</text>
+            <text wx:elif="{{item.issue}}" class="tag warning">需调整</text>
+            <text wx:elif="{{item.missing}}" class="tag warning">待补食材</text>
+            <text wx:else class="tag">食材够</text>
+            <view wx:if="{{item.issue}}" class="shortage">{{item.issue}}</view>
+            <view wx:elif="{{item.missing}}" class="shortage">按菜单顺序，还差 {{item.missing}}</view>
+          </view>
+        </view>
+        <view class="actions">
+          <button class="ghost compact" bindtap="openMeal" data-id="{{item.id}}">{{item.done ? '看用量' : '看做法'}}</button>
+          <button wx:if="{{!item.done}}" class="ghost compact" bindtap="openChoices" data-id="{{item.id}}">换一道</button>
+          <button wx:if="{{!item.done}}" class="ghost compact" bindtap="openDining" data-id="{{item.id}}" data-plan="1">安排外食</button>
+          <button class="ghost compact" bindtap="favorite" data-recipe="{{item.recipeId}}">{{item.favorite ? '★ 已收藏' : '☆ 收藏'}}</button>
+          <button wx:if="{{!item.done && !item.issue}}" class="primary compact" bindtap="openMeal" data-id="{{item.id}}">吃过了</button>
+        </view>
+      </view>
+      <view wx:else>
+        <view class="muted">{{item.period}} · 待安排</view>
+        <view class="actions">
+          <button wx:if="{{hasTools && stock.length}}" class="ghost compact" bindtap="openChoices" data-id="{{item.id}}">查看备选</button>
+          <button class="ghost compact" bindtap="openDining" data-id="{{item.id}}" data-plan="1">安排外食</button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:elif="{{tab === 'dining'}}">
+    <view class="header"><view class="page-title">外食</view><button class="primary compact" bindtap="openDining">＋ 记一餐</button></view>
+    <view class="muted">点一道菜，直接填入外食记录。</view>
+    <view class="section-title">常点菜</view>
+    <view class="dining-presets">
+      <button wx:for="{{diningPresets}}" wx:key="id" class="dining-preset" bindtap="openDining" data-preset="{{item.id}}">
+        <image class="dining-preset-photo" src="/assets/dining/{{item.id}}.jpg" mode="aspectFill" lazy-load="{{true}}" />
+        <text class="dining-preset-name">{{item.title}}</text>
+      </button>
+    </view>
+    <view wx:if="{{!plannedDining.length && !completedDining.length}}" class="muted dining-empty">还没有外食记录。</view>
+    <block wx:if="{{plannedDining.length}}">
+      <view class="section-title">计划外食</view>
+      <template is="dining-list" data="{{entries: plannedDining}}" />
+    </block>
+    <block wx:if="{{completedDining.length}}">
+      <view class="section-title">已外食</view>
+      <template is="dining-list" data="{{entries: completedDining}}" />
+    </block>
+  </view>
+</view>
+
+<view wx:if="{{tab === 'assistant'}}" class="assistant-page">
+  <view class="assistant-header">
+    <text class="assistant-mark">✦</text>
+    <view class="assistant-title">小库 AI</view>
+  </view>
+  <scroll-view class="assistant-thread" scroll-y="{{true}}" scroll-top="{{chatScroll}}">
+    <view class="assistant-thread-inner">
+      <view wx:if="{{chat.length === 1}}" class="assistant-intro">
+        <text class="assistant-mark large">✦</text>
+        <view class="assistant-title">今天想怎么整理冰箱？</view>
+        <button class="ghost compact" bindtap="askInventory" disabled="{{loading || recording}}">冰箱里还有什么？</button>
+      </view>
+      <view wx:for="{{chat}}" wx:key="index" class="assistant-turn {{item.role === 'user' ? 'assistant-turn-user' : ''}}">
+        <view wx:if="{{item.role === 'assistant'}}" class="assistant-author">✦ 小库</view>
+        <view class="{{item.role === 'user' ? 'assistant-message-user' : 'assistant-message'}}">{{item.text}}</view>
+      </view>
+      <view wx:if="{{assistantAction}}" class="assistant-change">
+        <view class="form-label">{{assistantAction === 'consume' ? '确认扣减' : '确认放进冰箱'}}</view>
+        <template is="stock-drafts" data="{{drafts, units, categories, storageLabels, placeLabels, assistantAction, editing}}" />
+        <view class="actions">
+          <button class="primary compact" disabled="{{!drafts.length}}" bindtap="confirmAssistant">{{assistantAction === 'consume' ? '确认扣减' : '确认入库'}}</button>
+          <button class="ghost compact" bindtap="cancelAssistantChange">取消</button>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+  <view class="assistant-composer">
+    <view wx:if="{{loading || recording || assistantAction}}" class="muted small">{{loading ? '正在识别…' : (recording ? '正在录音…' : '请先确认或取消上面的库存变更')}}</view>
+    <view class="assistant-composer-row">
+      <button class="ghost compact" bindtap="photo" disabled="{{loading || recording || assistantAction}}">＋ 照片</button>
+      <input class="field assistant-input" placeholder="问问小库" maxlength="160" value="{{assistantText}}"
+        disabled="{{loading || recording || assistantAction}}" bindinput="typeAssistant" bindconfirm="sendAssistant" confirm-type="send" />
+      <button class="ghost compact" bindtap="voice" disabled="{{loading || assistantAction}}">{{recording ? '结束' : '语音'}}</button>
+      <button class="primary compact" bindtap="sendAssistant" disabled="{{!assistantText || loading || recording || assistantAction}}">↑</button>
+    </view>
+  </view>
+</view>
+
+<view class="nav">
+  <view class="nav-item {{tab === 'fridge' ? 'current' : ''}}" bindtap="switchTab" data-tab="fridge"><text>▤</text><text>库存</text></view>
+  <view class="nav-item {{tab === 'assistant' ? 'current' : ''}}" bindtap="switchTab" data-tab="assistant"><text>✦</text><text>小库 AI</text></view>
+  <view class="nav-item {{tab === 'menu' ? 'current' : ''}}" bindtap="switchTab" data-tab="menu"><text>▦</text><text>一周食谱</text></view>
+  <view class="nav-item {{tab === 'dining' ? 'current' : ''}}" bindtap="switchTab" data-tab="dining"><text>🍴</text><text>外食</text></view>
+  <view class="nav-item" bindtap="openCommunity"><text>♡</text><text>社区</text></view>
+</view>
+
+<view wx:if="{{panel}}" class="overlay" bindtap="closePanel"></view>
+<view wx:if="{{panel}}" class="sheet">
+  <view class="line sheet-head">
+    <text wx:if="{{panel === 'intake'}}">{{editing >= 0 ? '编辑库存' : '核对家里剩余量'}}</text>
+    <text wx:elif="{{panel === 'food'}}">{{foodDetail.name}}</text>
+    <text wx:elif="{{panel === 'condiments'}}">我的调料</text>
+    <text wx:elif="{{panel === 'settings'}}">做饭设置</text>
+    <text wx:elif="{{panel === 'tools'}}">家里有哪些厨具？</text>
+    <text wx:elif="{{panel === 'favorites'}}">我的收藏</text>
+    <text wx:elif="{{panel === 'choices'}}">挑一道想吃的菜</text>
+    <text wx:elif="{{panel === 'dining'}}">{{diningTitle}}</text>
+    <text wx:else>{{detail.title}}</text>
+    <button class="ghost compact" bindtap="closePanel">关闭</button>
+  </view>
+
+  <block wx:if="{{panel === 'intake'}}">
+    <view wx:if="{{editing === -1}}" class="actions">
+      <button class="ghost compact" bindtap="photo" disabled="{{loading || recording}}">拍照／上传截图</button>
+      <button class="ghost compact" bindtap="voice" disabled="{{loading}}">{{recording ? '结束录音' : '语音输入'}}</button>
+      <button class="ghost compact" bindtap="addDraft" disabled="{{loading || recording}}">{{drafts.length ? '再加一项' : '手动填写'}}</button>
+    </view>
+    <view wx:if="{{loading}}" class="muted">正在识别食材，请稍等。</view>
+    <view wx:elif="{{recording}}" class="muted">正在录音。比如「两个番茄、半盒豆腐」。</view>
+    <view wx:elif="{{!drafts.length}}" class="muted">选一种方式录入，核对后再保存。</view>
+    <template is="stock-drafts" data="{{drafts, units, categories, storageLabels, placeLabels, assistantAction, editing}}" />
+    <button wx:if="{{drafts.length}}" class="primary" disabled="{{loading || recording}}" bindtap="saveDrafts">保存到冰箱</button>
+    <button wx:if="{{editing >= 0}}" class="ghost" bindtap="removeStock">移出库存</button>
+  </block>
+
+
+  <block wx:elif="{{panel === 'food'}}">
+    <view class="line"><text class="tag">{{foodDetail.category}}</text><text>还剩 {{foodDetail.amount}} {{foodDetail.unit}}</text></view>
+    <view class="line step"><text>存放位置</text><text>{{foodDetail.placeLabel}}</text></view>
+    <view class="line step"><text>购买日期</text><text>{{foodDetail.boughtOn || '未记录'}}</text></view>
+    <view class="line step"><text>{{foodDetail.eatBy ? '我的吃完计划' : '建议吃完日期'}}</text><text>{{foodDetail.eatBy || foodDetail.advice.date || '待设置'}}</text></view>
+    <view wx:if="{{foodDetail.advice.date}}" class="muted small">小库建议 {{foodDetail.advice.date}} 前用完 · {{foodDetail.advice.basis}}</view>
+    <view wx:else class="muted small">{{foodDetail.advice.hint}}</view>
+    <view class="muted small">这是储存参考，请按包装和实际保存情况判断。</view>
+    <view class="form-label">基本信息</view>
+    <view class="muted">{{foodDetail.description}}</view>
+    <view wx:if="{{foodDetail.recipes.length}}" class="form-label">可以做什么</view>
+    <view wx:for="{{foodDetail.recipes}}" wx:key="*this" class="step">{{item}}</view>
+    <button class="primary" bindtap="editStock" data-index="{{foodIndex}}">编辑库存</button>
+  </block>
+
+  <block wx:elif="{{panel === 'condiments'}}">
+    <view class="muted">勾选家里已有的调料，菜谱会标出哪些可以用。</view>
+    <checkbox-group class="checks" bindchange="selectCondiments">
+      <label wx:for="{{condimentOptions}}" wx:key="name"><checkbox value="{{item.name}}" checked="{{item.checked}}" color="#2d694b" />{{item.name}}</label>
+    </checkbox-group>
+    <input class="field" placeholder="添加其他调料，用顿号分隔" maxlength="120" value="{{customCondiments}}" bindinput="editCondiments" />
+    <button class="primary" bindtap="saveCondiments">保存调料</button>
+  </block>
+
+  <block wx:elif="{{panel === 'settings'}}">
+    <view class="form-label">几个人吃？</view>
+    <input class="field" type="number" value="{{settingsForm.people}}" bindinput="settingInput" data-field="people" />
+    <view class="form-label">平时喜欢吃什么？</view>
+    <checkbox-group class="checks" bindchange="settingChecks" data-field="flavors">
+      <label wx:for="{{flavors}}" wx:key="name"><checkbox value="{{item.name}}" checked="{{item.checked}}" color="#2d694b" />{{item.name}}</label>
+    </checkbox-group>
+    <view class="form-label">有什么要避开？</view>
+    <input class="field" placeholder="例：鸡蛋、番茄（选填）" value="{{settingsForm.exclusions}}" bindinput="settingInput" data-field="exclusions" />
+    <view class="preferences" bindtap="openTools"><text>我的厨具</text><text>选择厨具 ›</text></view>
+    <button class="primary" bindtap="saveSettings">{{settingGenerate ? '保存并生成菜单' : '保存设置'}}</button>
+  </block>
+
+  <block wx:elif="{{panel === 'tools'}}">
+    <view class="muted">勾选平时能用的厨具。</view>
+    <checkbox-group class="checks" bindchange="settingChecks" data-field="tools">
+      <label wx:for="{{tools}}" wx:key="name"><checkbox value="{{item.name}}" checked="{{item.checked}}" color="#2d694b" />{{item.name}}</label>
+    </checkbox-group>
+    <button class="primary" bindtap="backSettings">完成选择</button>
+  </block>
+
+  <block wx:elif="{{panel === 'favorites'}}">
+    <view wx:if="{{!favorites.length}}" class="muted">还没有收藏。遇到喜欢的菜，点一下星标。</view>
+    <view wx:for="{{favorites}}" wx:key="id" class="card line" bindtap="viewFavorite" data-recipe="{{item.id}}">
+      <view class="recipe-option">
+        <image class="recipe-option-art" src="/assets/menu/{{item.id}}.jpg" mode="aspectFit" />
+        <text>{{item.title}}</text>
+      </view>
+      <text class="muted">看做法 ›</text>
+    </view>
+  </block>
+
+  <block wx:elif="{{panel === 'choices'}}">
+    <button class="ghost compact choice-filter" bindtap="toggleChoiceFavorites">{{favoriteChoicesOnly ? '查看全部备选' : '从收藏里选'}}</button>
+    <view wx:if="{{favoriteChoicesOnly && !favoriteChoiceCount}}" class="muted">这餐暂无符合厨具和忌口的收藏。</view>
+    <view wx:elif="{{!choices.length}}" class="muted">这餐暂无其他符合厨具和忌口的菜谱。</view>
+    <block wx:for="{{choices}}" wx:key="id">
+      <view wx:if="{{!favoriteChoicesOnly || item.favorite}}" class="card">
+        <view class="line">
+          <view class="recipe-option">
+            <image class="recipe-option-art" src="/assets/menu/{{item.id}}.jpg" mode="aspectFit" />
+            <view><view>{{item.favorite ? '★ ' : ''}}{{item.title}}</view>
+            <view class="muted small">{{item.missing ? '还差 ' + item.missing : '食材够 · ' + item.selectedTools}}</view></view>
+          </view>
+          <button class="ghost compact" bindtap="chooseMeal" data-recipe="{{item.id}}">{{item.missing ? '设为待备' : '换成这道'}}</button>
+        </view>
+        <view wx:for="{{item.impacts}}" wx:for-item="impact" wx:key="id" class="shortage">换成这道后，{{impact.label}} {{impact.alreadyMissing ? '会再缺' : '会缺'}} {{impact.missing}}</view>
+      </view>
+    </block>
+  </block>
+
+  <block wx:elif="{{panel === 'dining'}}">
+    <image wx:if="{{diningDraft.presetId && diningDraft.dish === diningPresetTitle}}" class="dining-selection-photo"
+      src="/assets/dining/{{diningDraft.presetId}}.jpg" mode="aspectFill" />
+    <view class="form-label">日期</view>
+    <picker mode="date" value="{{diningDraft.date}}" bindchange="diningDate"><view class="field picker">{{diningDraft.date}} ▾</view></picker>
+    <view class="form-label">餐次</view>
+    <view class="actions dining-select">
+      <button wx:for="{{diningPeriods}}" wx:key="id" class="{{diningDraft.period === item.id ? 'primary' : 'ghost'}} compact"
+        bindtap="diningOption" data-field="period" data-value="{{item.id}}">{{item.title}}</button>
+    </view>
+    <view class="form-label">外食方式</view>
+    <view class="actions dining-select">
+      <button wx:for="{{diningModes}}" wx:key="id" class="{{diningDraft.mode === item.id ? 'primary' : 'ghost'}} compact"
+        bindtap="diningOption" data-field="mode" data-value="{{item.id}}">{{item.title}}</button>
+    </view>
+    <view class="form-label">状态</view>
+    <view class="actions dining-select">
+      <button class="{{diningDraft.status === 'planned' ? 'primary' : 'ghost'}} compact" bindtap="diningOption" data-field="status" data-value="planned">计划外食</button>
+      <button class="{{diningDraft.status === 'done' ? 'primary' : 'ghost'}} compact" disabled="{{diningDraft.date > today}}"
+        bindtap="diningOption" data-field="status" data-value="done">已外食</button>
+    </view>
+    <view class="form-label">店名（选填）</view>
+    <input class="field" value="{{diningDraft.place}}" maxlength="40" bindinput="diningText" data-field="place" />
+    <view class="form-label">菜名或备注（选填）</view>
+    <input class="field" value="{{diningDraft.dish}}" maxlength="80" bindinput="diningText" data-field="dish" />
+    <view class="actions">
+      <button wx:if="{{diningEditId}}" class="ghost compact" bindtap="removeDining">移除记录</button>
+      <button class="primary compact" bindtap="saveDining">保存外食</button>
+    </view>
+  </block>
+
+  <block wx:elif="{{panel === 'detail'}}">
+    <view class="recipe-hero">
+      <image class="recipe-hero-art" src="/assets/menu/{{detail.recipeId}}.jpg" mode="aspectFit" />
+    </view>
+    <view class="line">
+      <view class="muted">{{detail.people}} 人份 · {{detail.equipment}}</view>
+      <button class="ghost compact" bindtap="favorite" data-recipe="{{detail.recipeId}}">{{detail.favorite ? '★ 已收藏' : '☆ 收藏'}}</button>
+    </view>
+    <view wx:if="{{detail.seasonings.length}}" class="form-label">建议调料（可选）</view>
+    <view wx:for="{{detail.seasonings}}" wx:key="name" class="step">{{item.name}} · {{item.owned ? '家里有' : '未登记'}}</view>
+    <view class="form-label">怎么做</view>
+    <view wx:for="{{detail.steps}}" wx:key="*this" class="step">{{index + 1}}. {{item}}</view>
+    <view class="form-label">{{detail.done ? '实际消耗' : (detail.id ? '食材用量 · 可改为实际量' : '食材用量')}}</view>
+    <view wx:for="{{detail.uses}}" wx:key="name" class="line usage">
+      <text>{{item.name}}</text>
+      <view wx:if="{{detail.id}}">
+        <text wx:if="{{detail.done || detail.issue}}">{{amounts[index]}} {{item.unit}}</text>
+        <view wx:else class="inputs"><input class="field amount" type="digit" value="{{amounts[index]}}" bindinput="editAmount" data-index="{{index}}" /><text>{{item.unit}}</text></view>
+      </view>
+      <text wx:else>{{item.amount}} {{item.unit}}</text>
+    </view>
+    <view wx:if="{{detail.issue}}" class="shortage">{{detail.issue}}</view>
+    <button wx:if="{{detail.id && !detail.done && !detail.issue}}" class="primary" bindtap="eat" data-id="{{detail.id}}">确认吃过，扣减库存</button>
+    <view wx:if="{{detail.done}}" class="tag">已吃过</view>
+  </block>
+</view>

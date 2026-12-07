@@ -1,0 +1,8 @@
+.DS_Store
+.community/
+.env
+.env.*
+node_modules/
+dist/
+project.private.config.json
+kuku-screenshot-ocr

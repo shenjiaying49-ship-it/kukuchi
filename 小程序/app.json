@@ -1,0 +1,9 @@
+{
+  "pages": ["pages/kitchen/index", "pages/community/index"],
+  "window": {
+    "navigationBarTitleText": "库库吃",
+    "navigationBarBackgroundColor": "#f5f4eb",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f4eb"
+  }
+}
