@@ -2,14 +2,14 @@
 
 库库吃是一个以家中食材库存为依据的膳食管理原型。小库 Agent 接收文字、订单截图或语音转写，整理可核对的食材。用户确认实际余量后，系统按库存、人数、忌口、厨具和外食安排生成一周食谱。
 
-[打开带配图的示例冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.3.0#demo-kitchen) · [打开我的冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.3.0) · [项目 ZIP](https://github.com/shenjiaying49-ship-it/kukuchi/releases/latest) · [Agent 实现与验证](docs/agent.md)
+[打开带配图的示例冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.3.1#demo-kitchen) · [打开我的冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.3.1) · [项目 ZIP](https://github.com/shenjiaying49-ship-it/kukuchi/releases/latest) · [Agent 实现与验证](docs/agent.md)
 
 ## 在线演示
 
 1. 打开「示例冰箱」，即可查看 24 项已配图的食材和预排好的一周食谱。在「我的冰箱」也可以手动录入或补充示例。
 2. 进入「小库 AI」，输入「加两个番茄」，核对余量后点「确认入库」。
 3. 在一周食谱里选用餐人数，再点生成或重新排餐。2–3 人餐最多两道菜，4 人及以上最多三道，份量按总人数分配。
-4. 查看当天和每餐的热量、蛋白质、碳水和脂肪。确认吃过后按实际用量重新估算。
+4. 查看当天和每餐的热量、蛋白质、碳水和脂肪。确认吃过后按实际用量重新估算。 多人餐的每道菜都展示对应配图。
 
 公开网页用当前浏览器保存库存和食谱。网页版语音取决于浏览器转写能力。课堂演示所用的订单截图识别在 macOS 本机通过 Apple Vision 运行。
 
