@@ -150,7 +150,7 @@
       <div class="screen">
         <div class="speaker" aria-hidden="true"></div>
         <div class="viewport">
-          <iframe title="库库吃手机交互演示" src="../index.html?mode=presentation&amp;v=0.3.2"></iframe>
+          <iframe title="库库吃手机交互演示" src="../index.html?mode=presentation&amp;v=0.3.3"></iframe>
           <p class="loading" role="status">正在打开示例冰箱…</p>
         </div>
         <div class="home-indicator" aria-hidden="true"></div>
@@ -158,8 +158,12 @@
     </div>
   </main>
   <script>
-    document.querySelector('iframe').addEventListener('load', () => {
-      document.querySelector('.loading').hidden = true;
+    const phone = document.querySelector('iframe');
+    const reveal = () => { document.querySelector('.loading').hidden = true; };
+    phone.addEventListener('load', reveal);
+    window.addEventListener('message', event => {
+      const sameOrigin = event.origin === location.origin || (location.protocol === 'file:' && event.origin === 'null');
+      if (event.source === phone.contentWindow && sameOrigin && event.data === 'kukuchi:presentation-ready') reveal();
     });
     const fullscreen = document.getElementById('fullscreen');
     fullscreen.hidden = !document.fullscreenEnabled;
