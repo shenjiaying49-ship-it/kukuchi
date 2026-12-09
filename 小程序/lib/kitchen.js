@@ -1,5 +1,6 @@
 const { pantry, supplementalPantry, recipes, tools } = require('./recipes')
 const { storageOptions, storagePlaces, storagePlace, storageAdvice } = require('./storage')
+const { chooseSharedMeal } = require('./meal-dishes')
 
 const periods = [{ id: '早', title: '早餐' }, { id: '午', title: '午餐' }, { id: '晚', title: '晚餐' }]
 const diningModes = [{ id: 'dine-in', title: '堂食' }, { id: 'takeout', title: '外卖' }]
@@ -291,43 +292,50 @@ function replan(state, days, random) {
   const priorityThrough = offsetDate(2, days[0].key)
   const counts = new Map()
   let previous = ''
+  const recordDishes = meal => {
+    for (const dish of meal.dishes || [meal]) {
+      counts.set(dish.recipeId, (counts.get(dish.recipeId) || 0) + 1)
+      previous = dish.recipeId
+    }
+  }
   for (const slot of orderedSlots(days)) {
     if (state.diningOut?.[slot.id]) continue
     const current = plan[slot.id]
     if (current?.done) {
-      counts.set(current.recipeId, (counts.get(current.recipeId) || 0) + 1)
-      previous = current.recipeId
+      recordDishes(current)
       continue
     }
-    const candidates = options(state.settings, slot.period).filter(recipe => !shortages(available, recipe.uses).length).map(recipe => {
-      const priorities = recipe.uses.filter(row => available.some(entry =>
-        matchesStock(entry, row) && priorityStock(entry, priorityThrough))).length
-      const likes = Number(state.settings.flavors.includes(recipe.flavor))
-      const variety = random ? random() * 5 - (current?.recipeId === recipe.id ? 7 : 0) : 0
-      const score = priorities * 12 + likes * 2 + variety - Number(previous === recipe.id) * 3
-      return { recipe, score, priority: Number(priorities > 0), timesPlanned: counts.get(recipe.id) || 0 }
-    })
-    candidates.sort((a, b) => b.priority - a.priority || a.timesPlanned - b.timesPlanned || b.score - a.score)
-    const best = candidates[0]
+    const candidatesFor = (remaining, people) => options({ ...state.settings, people }, slot.period)
+      .filter(recipe => !shortages(remaining, recipe.uses).length)
+      .map(recipe => {
+        const priorities = recipe.uses.filter(row => remaining.some(entry =>
+          matchesStock(entry, row) && priorityStock(entry, priorityThrough))).length
+        const likes = Number(state.settings.flavors.includes(recipe.flavor))
+        const variety = random ? random() * 5 - (current?.recipeId === recipe.id ? 7 : 0) : 0
+        const score = priorities * 12 + likes * 2 + variety - Number(previous === recipe.id) * 3
+        return { recipe, score, priority: Number(priorities > 0), timesPlanned: counts.get(recipe.id) || 0 }
+      }).sort((a, b) => b.priority - a.priority || a.timesPlanned - b.timesPlanned || b.score - a.score)
+      .map(candidate => candidate.recipe)
+    const people = state.settings.people
+    const best = chooseSharedMeal(people, available, candidatesFor, subtract) || candidatesFor(available, people)[0]
     if (!best) {
       delete plan[slot.id]
       continue
     }
-    plan[slot.id] = { recipeId: best.recipe.id, title: best.recipe.title, uses: best.recipe.uses,
-      people: state.settings.people, equipment: best.recipe.selectedTools, done: false }
-    counts.set(best.recipe.id, (counts.get(best.recipe.id) || 0) + 1)
-    previous = best.recipe.id
-    available = subtract(available, best.recipe.uses)
+    plan[slot.id] = replaceMeal({ ...state, plan }, slot.id, best).plan[slot.id]
+    recordDishes(plan[slot.id])
+    available = subtract(available, best.uses)
   }
   return { ...state, plan }
 }
 
 function shufflePlan(state, days) {
   const slots = orderedSlots(days)
+  const recipeIds = meal => (meal?.dishes || (meal ? [meal] : [])).map(dish => dish.recipeId).join(',')
   let best
   for (let attempt = 0; attempt < 12; attempt++) {
     const next = replan(state, days, Math.random)
-    const changed = slots.filter(slot => next.plan[slot.id]?.recipeId !== state.plan[slot.id]?.recipeId).length
+    const changed = slots.filter(slot => recipeIds(next.plan[slot.id]) !== recipeIds(state.plan[slot.id])).length
     const feasible = Object.values(allocation(next, days)).filter(missing => !missing.length).length
     if (!changed) continue
     if (!best || feasible > best.feasible || (feasible === best.feasible && changed > best.changed)) {
@@ -355,7 +363,8 @@ function replaceMeal(state, id, recipe) {
   if (state.diningOut?.[id]) throw new Error('这餐已安排外食')
   if (state.plan[id]?.done) throw new Error('这餐已经吃过了')
   return { ...state, plan: { ...state.plan, [id]: { recipeId: recipe.id, title: recipe.title,
-    uses: recipe.uses, people: state.settings.people, equipment: recipe.selectedTools, done: false } } }
+    uses: recipe.uses, dishes: recipe.dishes, people: recipe.people ?? state.settings.people,
+    equipment: recipe.selectedTools, done: false } } }
 }
 
 function mealChoices(state, days, id) {
@@ -364,7 +373,7 @@ function mealChoices(state, days, id) {
   const currentFits = current && !mealIssue(state.settings, current)
   const before = allocation(state, days)
   return options(state.settings, id.split('/')[1])
-    .filter(recipe => !currentFits || recipe.id !== current.recipeId)
+    .filter(recipe => !currentFits || current.dishes || recipe.id !== current.recipeId)
     .map(recipe => {
       const after = allocation(replaceMeal(state, id, recipe), days)
       const impacts = Object.entries(after).flatMap(([slot, missing]) => {

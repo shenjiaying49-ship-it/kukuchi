@@ -53,7 +53,7 @@ The mini-program sends an image or an MP3 recording to `POST /parse`. With a con
 
 ## 6.5 Inventory and recipe rules
 
-Inventory records contain an ingredient name, unit, amount, category and storage fields. Optional purchase and use-by dates distinguish batches. The planner uses the recipe requirements and remaining quantities across the week, adjusted for household size, cooking tools and dietary exclusions. It skips dining-out slots and prioritizes batches marked for earlier use. Planning does not consume inventory. A confirmed meal records actual use and subtracts the corresponding quantity.
+Inventory records contain an ingredient name, unit, amount, category and storage fields. Optional purchase and use-by dates distinguish batches. The planner uses the recipe requirements and remaining quantities across the week, adjusted for household size, cooking tools and dietary exclusions. It skips dining-out slots and prioritizes batches marked for earlier use. Planning does not consume inventory. A confirmed meal records actual use and subtracts the corresponding quantity. For group meals, the planner distributes the requested servings across distinct compatible recipes as inventory permits. The meal and daily nutrition estimates scale the listed ingredient quantities against reference composition data and use recorded quantities for completed meals.
 
 ## 6.6 Validation and safeguards
 
@@ -66,4 +66,4 @@ The assistant stages inventory mutations for user confirmation. When a required 
 3. Edit the egg count to four and confirm. Send the weekly-plan request from the assistant.
 4. The verified run assigned two tomato-and-egg noodle meals. The 19 remaining slots stayed pending.
 
-The [result screenshot](../demo/verified-weekly-plan.png) shows the confirmed result. Running `node --test 验证排餐.cjs` reproduced all 28 current automated cases. The fixture validates the workflow. Recognition accuracy across retailers, live cloud recognition and real user outcomes require separate evidence.
+The [result screenshot](../demo/verified-weekly-plan.png) shows the confirmed result. The current release passes 39 automated cases with `node --test 验证排餐.cjs`. The fixture validates the workflow. Recognition accuracy across retailers, live cloud recognition and real user outcomes require separate evidence.

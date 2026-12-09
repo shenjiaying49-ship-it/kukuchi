@@ -1,6 +1,7 @@
 const kitchen = require('../../lib/kitchen')
 const food = require('../../lib/food')
 const assistant = require('../../lib/assistant')
+const nutrition = require('../../lib/nutrition')
 const { importUrl } = require('../../lib/config')
 const storageKey = 'kuku-kitchen-v1'
 const hint = text => wx.showToast({ title: text, icon: 'none' })
@@ -8,6 +9,7 @@ const missingText = rows => rows.map(row => row.name + ' ' + row.amount + row.un
 
 const storageLabels = kitchen.storageOptions.map(option => option.label)
 const placeLabels = kitchen.storagePlaces.map(place => place.label)
+const peopleOptions = Array.from({ length: 12 }, (_, index) => index + 1 + ' 人')
 const withDateAdvice = row => ({
   ...row,
   placeLabel: kitchen.storagePlaces.find(place => place.id === kitchen.storagePlace(row)).label,
@@ -22,7 +24,7 @@ Page({
     drafts: [], settingsForm: {}, tools: [], flavors: [], favorites: [], choices: [],
     fridgeView: 'shelves', chat: [{ role: 'assistant', text: assistant.welcome }],
     assistantText: '', assistantAction: '', chatScroll: 0,
-    detail: null, amounts: [], loading: false, recording: false, hasPlan: false,
+    detail: null, amounts: [], loading: false, recording: false, hasPlan: false, peopleOptions,
     diningPeriods: kitchen.periods, diningModes: kitchen.diningModes, diningPresets: kitchen.diningPresets, diningDraft: {}
   },
 
@@ -61,7 +63,8 @@ Page({
       const meal = this.state.plan[id]
       return { id, period: period.title, ...meal, dining: diningBySlot[id] || null,
         favorite: favoriteIds.includes(meal?.recipeId), missing: missingText(allocation[id] || []),
-        issue: meal ? kitchen.mealIssue(this.state.settings, meal) : '' }
+        issue: meal ? kitchen.mealIssue(this.state.settings, meal) : '',
+        nutrition: meal && !diningBySlot[id] ? nutrition.mealNutrition(meal) : null }
     })
     const settings = this.state.settings
     const hasPlan = days.some(day => kitchen.periods.some(period => {
@@ -79,6 +82,7 @@ Page({
     }))
     this.setData({
       days, activeDay, meals, stock: this.state.stock, groups, hasPlan, ready, done, today, diningCount,
+      dayNutrition: nutrition.dailyNutrition(meals.filter(meal => meal.recipeId && !meal.dining && !meal.missing && !meal.issue)),
       sampleCount: this.state.stock.length ? kitchen.missingSampleIngredients(this.state.stock).length : 0,
       remaining: days.length * kitchen.periods.length - ready - done - diningCount,
       plannedDining: diningEntries.filter(row => row.status === 'planned').reverse(),
@@ -123,6 +127,12 @@ Page({
   selectDay(event) {
     this.setData({ activeDay: event.currentTarget.dataset.day })
     this.refresh()
+  },
+
+  selectPlanPeople(event) {
+    const people = Number(event.detail.value) + 1
+    if (!Number.isInteger(people) || people < 1 || people > peopleOptions.length) return
+    this.save({ ...this.state, settings: { ...this.state.settings, people } })
   },
 
   openDining(event) {
@@ -494,6 +504,7 @@ Page({
     if (!recipe) return
     this.setData({ panel: 'detail', detail: { recipeId: recipe.id, title: recipe.title,
       steps: recipe.steps, uses: recipe.uses, seasonings: this.recipeSeasonings(recipe.id), people: 1, favorite: true,
+      nutrition: nutrition.estimateNutrition(recipe.uses),
       equipment: recipe.equipment.map(group => group.join('、')).join(' 或 ') }, detailBack: 'favorites' })
   },
 
@@ -502,7 +513,13 @@ Page({
     const meal = this.state.plan[id]
     if (!meal) return
     const recipe = kitchen.recipes.find(candidate => candidate.id === meal.recipeId)
-    this.setData({ panel: 'detail', detailBack: '', detail: { ...meal, id, steps: recipe.steps, seasonings: this.recipeSeasonings(recipe.id),
+    const dishes = meal.dishes?.map(dish => ({ ...dish, amountText: missingText(dish.uses),
+      steps: kitchen.recipes.find(candidate => candidate.id === dish.recipeId)?.steps || [] }))
+    const seasonings = [...new Map((dishes || [meal]).flatMap(dish => this.recipeSeasonings(dish.recipeId))
+      .map(row => [row.name, row])).values()]
+    this.setData({ panel: 'detail', detailBack: '', detail: { ...meal, id, dishes: dishes || null, steps: recipe?.steps || [],
+      title: dishes ? meal.people + ' 人餐 · ' + dishes.length + ' 道菜' : meal.title,
+      seasonings, nutrition: nutrition.mealNutrition(meal),
       issue: kitchen.mealIssue(this.state.settings, meal),
       favorite: this.state.favorites.includes(meal.recipeId) },
       amounts: (meal.actual || meal.uses).map(row => row.amount) })

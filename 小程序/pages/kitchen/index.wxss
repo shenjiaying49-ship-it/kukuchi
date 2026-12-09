@@ -24,6 +24,13 @@ button::after{border:0}
 .priority-switch{display:flex;align-items:center;gap:6rpx;font-size:23rpx;white-space:nowrap}
 .priority-switch switch{transform:scale(.75);margin-right:-16rpx}
 .meal-summary{font-size:25rpx;background:#e9ede2}
+.nutrition-panel{margin:14rpx 0;padding:18rpx 20rpx;border-radius:18rpx;background:#e9ede2}
+.nutrition-header{flex-wrap:wrap;font-size:26rpx;font-weight:700}
+.nutrition-kcal{font-size:33rpx;color:#285b40}
+.nutrition-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10rpx;margin-top:10rpx}
+.nutrition-macros view{display:flex;flex-direction:column;gap:3rpx;padding-left:10rpx;border-left:3rpx solid #c9d8ca}
+.nutrition-macros text:first-child{font-size:22rpx;color:#647366}
+.nutrition-macros text:last-child{font-size:27rpx;font-weight:650}
 .dining-empty{margin-top:24rpx}
 .dining-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16rpx}
 .dining-preset{display:block;width:100%;min-width:0;overflow:hidden;padding:0;border:1rpx solid #e4e4d8;background:#fffefa;text-align:left}

@@ -46,6 +46,19 @@
     </view>
 </template>
 
+<template name="nutrition-panel">
+  <view wx:if="{{estimate && (estimate.available || estimate.missing)}}" class="nutrition-panel">
+    <view class="line nutrition-header"><text>{{title}}</text><text wx:if="{{estimate.available}}" class="nutrition-kcal">约 {{estimate.calories}} 千卡</text></view>
+    <view wx:if="{{caption}}" class="muted small">{{caption}}</view>
+    <view wx:if="{{estimate.available}}" class="nutrition-macros">
+      <view><text>蛋白质</text><text>{{estimate.protein}} 克</text></view>
+      <view><text>碳水</text><text>{{estimate.carbs}} 克</text></view>
+      <view><text>脂肪</text><text>{{estimate.fat}} 克</text></view>
+    </view>
+    <view wx:if="{{estimate.missing}}" class="muted small">{{estimate.available ? '已计可估算食材 · ' : ''}}缺少营养或份量数据 {{estimate.missing}}</view>
+  </view>
+</template>
+
 <template name="dining-list">
   <view wx:for="{{entries}}" wx:key="id" class="card dining-row">
     <view class="dining-entry-main">
@@ -112,9 +125,12 @@
       <button class="ghost compact" bindtap="openFavorites">☆ 我的收藏</button>
     </view>
     <view class="actions">
-      <button class="ghost compact" bindtap="openSettings">{{people}} 人吃 · 改设置</button>
+      <button class="ghost compact" bindtap="openSettings">做饭设置</button>
       <button class="ghost compact" bindtap="openMenuTools">{{equipmentSummary ? '厨具 · ' + equipmentSummary : '选择厨具'}}</button>
       <button class="ghost compact" bindtap="openCondiments">我的调料 · {{condimentCount}} 种</button>
+      <picker range="{{peopleOptions}}" value="{{people - 1}}" bindchange="selectPlanPeople">
+        <view class="field picker">用餐人数 · {{people}} 人 ▾</view>
+      </picker>
       <button class="primary compact" bindtap="generate">{{hasPlan ? '重新排餐' : '生成 7 天菜单'}}</button>
       <button wx:if="{{hasPlan}}" class="ghost compact" bindtap="shuffle">换一套菜单</button>
     </view>
@@ -125,6 +141,7 @@
         <view>{{item.label}}</view><view class="date">{{item.short}} · {{item.arranged}}/3</view>
       </view>
     </view>
+    <template is="nutrition-panel" data="{{estimate: dayNutrition, title: '当天在家膳食', caption: dayNutrition.caption}}" />
     <view wx:if="{{!hasPlan && !diningCount}}" class="card empty">
       <view class="empty-title">这一周吃什么？</view>
       <view class="muted">用家里的食材，安排七天的早餐、午餐和晚餐。</view>
@@ -150,7 +167,8 @@
             <image class="meal-illustration" src="/assets/menu/{{item.recipeId}}.jpg" mode="aspectFit" />
           </view>
           <view class="meal-copy">
-            <view class="meal-title">{{item.title}}</view>
+            <view class="meal-title">{{item.dishes ? item.people + ' 人餐 · ' + item.dishes.length + ' 道菜' : item.title}}</view>
+            <view wx:for="{{item.dishes}}" wx:for-item="dish" wx:key="recipeId">{{dish.title}}</view>
             <view class="muted small">{{item.people}} 人份 · {{item.equipment}}</view>
             <text wx:if="{{item.done}}" class="tag">已吃过</text>
             <text wx:elif="{{item.issue}}" class="tag warning">需调整</text>
@@ -160,9 +178,10 @@
             <view wx:elif="{{item.missing}}" class="shortage">按菜单顺序，还差 {{item.missing}}</view>
           </view>
         </view>
+        <template is="nutrition-panel" data="{{estimate: item.nutrition, title: '整餐营养', caption: item.done ? '按实际用量估算' : '按计划用量估算'}}" />
         <view class="actions">
           <button class="ghost compact" bindtap="openMeal" data-id="{{item.id}}">{{item.done ? '看用量' : '看做法'}}</button>
-          <button wx:if="{{!item.done}}" class="ghost compact" bindtap="openChoices" data-id="{{item.id}}">换一道</button>
+          <button wx:if="{{!item.done}}" class="ghost compact" bindtap="openChoices" data-id="{{item.id}}">{{item.dishes ? '换餐' : '换一道'}}</button>
           <button wx:if="{{!item.done}}" class="ghost compact" bindtap="openDining" data-id="{{item.id}}" data-plan="1">安排外食</button>
           <button class="ghost compact" bindtap="favorite" data-recipe="{{item.recipeId}}">{{item.favorite ? '★ 已收藏' : '☆ 收藏'}}</button>
           <button wx:if="{{!item.done && !item.issue}}" class="primary compact" bindtap="openMeal" data-id="{{item.id}}">吃过了</button>
@@ -388,14 +407,24 @@
     <view class="recipe-hero">
       <image class="recipe-hero-art" src="/assets/menu/{{detail.recipeId}}.jpg" mode="aspectFit" />
     </view>
+    <template is="nutrition-panel" data="{{estimate: detail.nutrition, title: '整餐营养', caption: detail.done ? '按实际用量估算' : '按计划用量估算'}}" />
     <view class="line">
       <view class="muted">{{detail.people}} 人份 · {{detail.equipment}}</view>
       <button class="ghost compact" bindtap="favorite" data-recipe="{{detail.recipeId}}">{{detail.favorite ? '★ 已收藏' : '☆ 收藏'}}</button>
     </view>
     <view wx:if="{{detail.seasonings.length}}" class="form-label">建议调料（可选）</view>
     <view wx:for="{{detail.seasonings}}" wx:key="name" class="step">{{item.name}} · {{item.owned ? '家里有' : '未登记'}}</view>
-    <view class="form-label">怎么做</view>
-    <view wx:for="{{detail.steps}}" wx:key="*this" class="step">{{index + 1}}. {{item}}</view>
+    <block wx:if="{{detail.dishes}}">
+      <view wx:for="{{detail.dishes}}" wx:for-item="dish" wx:key="recipeId" class="step">
+        <view class="form-label">{{dish.title}}</view>
+        <view class="muted small">计划用量 · {{dish.amountText}}</view>
+        <view wx:for="{{dish.steps}}" wx:for-item="step" wx:for-index="stepIndex" wx:key="*this">{{stepIndex + 1}}. {{step}}</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="form-label">怎么做</view>
+      <view wx:for="{{detail.steps}}" wx:key="*this" class="step">{{index + 1}}. {{item}}</view>
+    </block>
     <view class="form-label">{{detail.done ? '实际消耗' : (detail.id ? '食材用量 · 可改为实际量' : '食材用量')}}</view>
     <view wx:for="{{detail.uses}}" wx:key="name" class="line usage">
       <text>{{item.name}}</text>

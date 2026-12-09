@@ -6,11 +6,11 @@ const vm = require('node:vm')
 
 const html = readFileSync(join(__dirname, '网页', 'index.html'), 'utf8')
 const script = html.slice(html.indexOf('const recipeModule'), html.indexOf('const recapModule'))
-const web = vm.runInNewContext(script + '\n({ kitchen: kitchenModule.exports, screenshot: screenshotModule.exports, assistant: assistantModule.exports })')
+const web = vm.runInNewContext(script + '\n({ kitchen: kitchenModule.exports, screenshot: screenshotModule.exports, assistant: assistantModule.exports, nutrition: nutritionModule.exports })')
 const variants = [
   ['网页', web],
   ['小程序', { kitchen: require('./小程序/lib/kitchen'), screenshot: require('./小程序/lib/screenshot'),
-    assistant: require('./小程序/lib/assistant') }]
+    assistant: require('./小程序/lib/assistant'), nutrition: require('./小程序/lib/nutrition') }]
 ]
 const start = new Date(2026, 11, 3, 12)
 const intake = (name, amount, unit = '克', dates = {}) => ({ name, amount, unit, ...dates })
@@ -71,7 +71,7 @@ test('网页 · 原样旧示例只补齐一次，保留已有菜单及手动编�
   assert.equal(core.supplementSampleStock(edited).stock.length, 24)
 })
 
-for (const [name, { kitchen: core, screenshot, assistant }] of variants) {
+for (const [name, { kitchen: core, screenshot, assistant, nutrition }] of variants) {
   const days = core.week(start)
   const first = days[0].key + '/早'
   const second = days[1].key + '/早'
@@ -84,6 +84,45 @@ for (const [name, { kitchen: core, screenshot, assistant }] of variants) {
       verifyPlan(state, next, days)
     })
   }
+
+  test(`${name} · 两人餐分配两道菜并合并同类食材的用量`, () => {
+    const state = stateFor(core, [intake('鸡蛋', 2, '个'), intake('玉米', 150), intake('红薯', 150)], { people: 2 })
+    const planned = core.replan(state, days)
+    const meal = planned.plan[first]
+    assert.equal(meal.people, 2)
+    assert.equal(new Set(meal.dishes.map(dish => dish.recipeId)).size, 2)
+    assert.equal(meal.dishes.reduce((sum, dish) => sum + dish.people, 0), 2)
+    const eggs = meal.uses.filter(row => row.name === '鸡蛋')
+    assert.equal(eggs.length, 1)
+    assert.equal(eggs[0].amount, 2)
+    verifyPlan(state, planned, days)
+    const done = core.eat(planned, first, meal.uses.map(row => row.amount))
+    assert.equal(done.stock.length, 0)
+    assert.equal(core.replan(done, days).plan[first].dishes.length, 2)
+  })
+
+  test(`${name} · 四人餐用库存分摊三道菜的份量`, () => {
+    const state = stateFor(core, [intake('小米', 100), intake('燕麦', 45), intake('鸡蛋', 1, '个'),
+      intake('玉米', 150)], { people: 4 })
+    const planned = core.replan(state, days)
+    const meal = planned.plan[first]
+    assert.equal(new Set(meal.dishes.map(dish => dish.recipeId)).size, 3)
+    assert.equal(meal.dishes.reduce((sum, dish) => sum + dish.people, 0), 4)
+    verifyPlan(state, planned, days)
+  })
+
+  test(`${name} · 营养按份量、实耗和食材覆盖范围计算，全天仅合计一次`, () => {
+    const eggs = intake('鸡蛋', 1, '个')
+    const planned = { uses: [eggs] }
+    const eaten = { uses: [intake('鸡蛋', 2, '个')], actual: [eggs], done: true }
+    assert.equal(nutrition.mealNutrition(eaten).calories, 72)
+    assert.equal(nutrition.dailyNutrition([planned, eaten]).calories, 143)
+    const result = nutrition.estimateNutrition([intake('大米', 0.1, '千克'), intake('未知食材', 1, '盒')])
+    assert.equal(result.calories, 365)
+    assert.equal(result.protein, 7.1)
+    assert.equal(result.missing, '未知食材')
+    assert.equal(nutrition.estimateNutrition([intake('未知食材', 1, '盒')]).available, false)
+  })
 
   test(`${name} · 优先安排较早建议用完的食材`, () => {
     const state = stateFor(core, [intake('小米', 100), intake('燕麦', 45, '克', { eatBy: days[1].key })])

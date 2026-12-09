@@ -1,17 +1,19 @@
 # 库库吃 KukuChi
 
-库库吃是一个以家中食材库存为依据的膳食规划原型。小库 Agent 接收文字、订单截图或语音转写，整理可核对的食材。用户确认实际余量后，系统按库存、人数、忌口、厨具和外食安排生成一周食谱。
+库库吃是一个以家中食材库存为依据的膳食管理原型。小库 Agent 接收文字、订单截图或语音转写，整理可核对的食材。用户确认实际余量后，系统按库存、人数、忌口、厨具和外食安排生成一周食谱。
 
-[打开带配图的示例冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.2.2#demo-kitchen) · [打开我的冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.2.2) · [项目 ZIP](https://github.com/shenjiaying49-ship-it/kukuchi/releases/latest) · [Agent 实现与验证](docs/agent.md)
+[打开带配图的示例冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.3.0#demo-kitchen) · [打开我的冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.3.0) · [项目 ZIP](https://github.com/shenjiaying49-ship-it/kukuchi/releases/latest) · [Agent 实现与验证](docs/agent.md)
 
 ## 在线演示
 
 1. 打开「示例冰箱」，即可查看 24 项已配图的食材和预排好的一周食谱。在「我的冰箱」也可以手动录入或补充示例。
 2. 进入「小库 AI」，输入「加两个番茄」，核对余量后点「确认入库」。
-3. 输入「帮我生成一周食谱」。第一次使用时选择已有厨具，例如煮锅和炒锅。
-4. 查看已安排的餐次和备选菜谱。在「外食」记录堂食或外卖后，同一餐次会从在家排餐中移出。
+3. 在一周食谱里选用餐人数，再点生成或重新排餐。2–3 人餐最多两道菜，4 人及以上最多三道，份量按总人数分配。
+4. 查看当天和每餐的热量、蛋白质、碳水和脂肪。确认吃过后按实际用量重新估算。
 
 公开网页用当前浏览器保存库存和食谱。网页版语音取决于浏览器转写能力。课堂演示所用的订单截图识别在 macOS 本机通过 Apple Vision 运行。
+
+营养数值以菜谱中有用量的食材估算。按个、片或毫升登记的食材使用参考重量，成品使用代表性样本。当天汇总覆盖已吃及食材齐全的在家用餐，按整份合计。[USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets/) · [香港消委会牛筋丸样本](https://www.consumer.org.hk/f/article_tab/407055/422794/543-meatballs-table-003.pdf) · [Cookidoo 鲅鱼水饺参考配方](https://cn.web.production-cn.cookidoo.tmecosys.cn/recipes/recipe/zh-Hans-CN/r754421)
 
 ## 本地运行
 
@@ -31,4 +33,4 @@ node 预览网页.cjs
 node --test 验证排餐.cjs
 ~~~
 
-当前版本的 33 项测试覆盖网页和小程序的库存、排餐约束、外食状态及 Agent 输入。合成订单演示先备 170 克面条，再将截图里识别的 6 个鸡蛋核对为 4 个。确认后得到两餐番茄鸡蛋面，另外 19 餐显示待安排。[实际运行截图](demo/verified-weekly-plan.png)
+当前版本的 39 项测试覆盖网页和小程序的库存、排餐约束、外食状态及 Agent 输入。合成订单演示先备 170 克面条，再将截图里识别的 6 个鸡蛋核对为 4 个。确认后得到两餐番茄鸡蛋面，另外 19 餐显示待安排。[实际运行截图](demo/verified-weekly-plan.png)
