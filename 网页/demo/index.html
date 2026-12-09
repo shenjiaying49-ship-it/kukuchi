@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="在手机外框内操作库库吃，体验冰箱库存、多人排餐和膳食营养。">
+<title>库库吃 · 手机演示</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #233c30;
+    background: #e8eee3;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: radial-gradient(ellipse at 50% 36%, #f7f5eb 0%, transparent 68%),
+      linear-gradient(145deg, #e3ece1, #eaeee5 58%, #dce7dd);
+  }
+
+  .toolbar {
+    width: min(100%, 1040px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 8px max(22px, env(safe-area-inset-left));
+  }
+
+  h1 { margin: 0; font-size: 17px; font-weight: 700; }
+  button {
+    padding: 9px 13px;
+    min-height: 40px;
+    border: 1px solid #bccdc1;
+    border-radius: 8px;
+    background: #f6f8f0;
+    color: #244c36;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  button:hover { background: #e4eee0; }
+  button:focus-visible { outline: 2px solid #367650; outline-offset: 3px; }
+  [hidden] { display: none; }
+
+  main {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    padding: 7px max(13px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(13px, env(safe-area-inset-left));
+  }
+
+  .device {
+    position: relative;
+    display: flex;
+    width: min(416px, 100%, max(352px, calc((100dvh - 90px) * .51)));
+    height: clamp(470px, calc(100dvh - 90px), 865px);
+    padding: 8px;
+    border: 1px solid #65776b;
+    border-radius: 45px;
+    background: #17241e;
+    box-shadow: 0 22px 55px #19382636, 0 7px 18px #192c262e, inset 0 0 0 2px #34473d;
+  }
+
+  .device::before,
+  .device::after {
+    content: "";
+    position: absolute;
+    width: 4px;
+    background: #52655a;
+  }
+  .device::before { height: 42px; inset: 105px auto auto -4px; border-radius: 3px 0 0 3px; }
+  .device::after { height: 52px; inset: 139px -4px auto auto; border-radius: 0 3px 3px 0; }
+
+  .screen {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-rows: 23px minmax(0, 1fr) 13px;
+    overflow: hidden;
+    border-radius: 36px;
+    background: #f5f4eb;
+  }
+  .speaker,
+  .home-indicator {
+    place-self: center;
+    border-radius: 999px;
+    background: #17241e;
+  }
+  .speaker { width: 55px; height: 7px; }
+  .home-indicator { width: 103px; height: 4px; }
+  .viewport { position: relative; min-height: 0; }
+  iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #f5f4eb;
+  }
+  .loading {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: #f5f4eb;
+    color: #456150;
+    pointer-events: none;
+    font-size: 14px;
+  }
+  .loading[hidden] { display: none; }
+
+  @media (max-width: 520px) {
+    .toolbar { padding-block: max(7px, env(safe-area-inset-top)) 5px; }
+    main { padding-top: 3px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+    .device {
+      width: 100%;
+      height: max(420px, calc(100dvh - 65px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+      padding: 5px;
+      border-radius: 35px;
+    }
+    .screen { border-radius: 29px; grid-template-rows: 18px minmax(0, 1fr) 11px; }
+    .speaker { height: 6px; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .screen,
+    iframe { background: #171f1a; }
+    .loading { background: #171f1a; color: #bacbbf; }
+    .speaker,
+    .home-indicator { background: #bacbbf; }
+  }
+</style>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>手机演示</h1>
+    <button id="fullscreen" type="button" hidden>全屏演示</button>
+  </header>
+  <main>
+    <div class="device">
+      <div class="screen">
+        <div class="speaker" aria-hidden="true"></div>
+        <div class="viewport">
+          <iframe title="库库吃手机交互演示" src="../index.html?mode=presentation&amp;v=0.3.2"></iframe>
+          <p class="loading" role="status">正在打开示例冰箱…</p>
+        </div>
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+    </div>
+  </main>
+  <script>
+    document.querySelector('iframe').addEventListener('load', () => {
+      document.querySelector('.loading').hidden = true;
+    });
+    const fullscreen = document.getElementById('fullscreen');
+    fullscreen.hidden = !document.fullscreenEnabled;
+    fullscreen.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch {
+        fullscreen.textContent = '当前窗口无法全屏';
+        fullscreen.disabled = true;
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      fullscreen.textContent = document.fullscreenElement ? '退出全屏' : '全屏演示';
+    });
+  </script>
+</body>
+</html>

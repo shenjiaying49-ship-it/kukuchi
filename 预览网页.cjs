@@ -69,13 +69,20 @@ async function scan(request, response) {
   }
 }
 
+const pages = new Map([
+  ['/', 'index.html'], ['/index.html', 'index.html'],
+  ['/demo', 'demo/index.html'], ['/demo/', 'demo/index.html'], ['/demo/index.html', 'demo/index.html']
+])
+
 const server = createServer(async (request, response) => {
   if (request.method === 'POST' && request.url === '/api/stock/recognize') return scan(request, response)
-  if (request.method === 'GET' && ['/','/index.html'].includes(request.url)) {
+  const page = request.method === 'GET' && pages.get(request.url.split('?')[0])
+  if (page) {
     try {
-      const html = await readFile(join(__dirname, '网页', 'index.html'), 'utf8')
+      const html = await readFile(join(__dirname, '网页', page), 'utf8')
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
-      return response.end(ocrAvailable ? html.replace('<html lang="zh-CN">', '<html lang="zh-CN" data-local-ocr="true">') : html)
+      return response.end(ocrAvailable && page === 'index.html' ?
+        html.replace('<html lang="zh-CN">', '<html lang="zh-CN" data-local-ocr="true">') : html)
     } catch {
       return json(response, 500, { error: '无法读取网页版入口。' })
     }

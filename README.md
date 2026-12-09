@@ -2,9 +2,11 @@
 
 库库吃是一个以家中食材库存为依据的膳食管理原型。小库 Agent 接收文字、订单截图或语音转写，整理可核对的食材。用户确认实际余量后，系统按库存、人数、忌口、厨具和外食安排生成一周食谱。
 
-[打开带配图的示例冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.3.1#demo-kitchen) · [打开我的冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.3.1) · [项目 ZIP](https://github.com/shenjiaying49-ship-it/kukuchi/releases/latest) · [Agent 实现与验证](docs/agent.md)
+[手机外框演示网站](https://shenjiaying49-ship-it.github.io/kukuchi/demo/) · [打开带配图的示例冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.3.2#demo-kitchen) · [打开我的冰箱](https://shenjiaying49-ship-it.github.io/kukuchi/?v=0.3.2) · [项目 ZIP](https://github.com/shenjiaying49-ship-it/kukuchi/releases/latest) · [Agent 实现与验证](docs/agent.md)
 
 ## 在线演示
+
+手机外框演示页可直接操作，默认装入 24 项示例食材和双人食谱。桌面浏览器可用页顶按钮切换全屏。
 
 1. 打开「示例冰箱」，即可查看 24 项已配图的食材和预排好的一周食谱。在「我的冰箱」也可以手动录入或补充示例。
 2. 进入「小库 AI」，输入「加两个番茄」，核对余量后点「确认入库」。
@@ -23,7 +25,7 @@
 node 预览网页.cjs
 ~~~
 
-打开 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)。macOS 安装命令行开发工具后，服务可准备本机 Vision OCR。用 [合成订单](demo/sample-order.png) 演示识别和入库。浏览器也可以直接打开「网页/index.html」，使用文字输入和排餐原型。
+打开 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)。 [本机手机演示](http://127.0.0.1:8765/demo/)也可在浏览器打开。macOS 安装命令行开发工具后，服务可准备本机 Vision OCR。用 [合成订单](demo/sample-order.png) 演示识别和入库。浏览器也可以直接打开「网页/index.html」，使用文字输入和排餐原型。
 
 微信开发者工具可导入「小程序」目录。截图、本机服务、可选云端图片识别和录音转写，以及测试 AppID 的配置见[运行说明](运行小程序.md)。
 
